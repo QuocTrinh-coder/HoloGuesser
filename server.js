@@ -8,23 +8,12 @@ const port = 8080;
 
 app.set('trust proxy', 1); // Add this line to trust the first proxy
 
-let randomNumbers = [ 73, 62, 52, 20, 0 ];
+let randomNumbers = [ 50, 65, 64, 26, 0 ];
 let memberData = {}; // Variable to store the fetched data
-let pastAnswer = [ 
-[ 6, 18, 13, 19, 0 ],
-[ 16, 69, 5, 45, 4 ],
-[ 43, 51, 8, 54, 2 ],
-[ 68, 27, 21, 22, 4 ],
-[ 28, 61, 72, 48, 1 ],
-[ 11, 53, 32, 4, 0 ],
-[ 70, 74, 25, 44, 4 ],
-[ 46, 3, 41, 33, 4 ],
-[ 67, 31, 26, 56, 0 ],
-[ 1, 35, 24, 10, 0 ],
-[ 64, 58, 66, 50, 2 ],
-[ 36, 75, 55, 7, 3 ],
-[ 73, 62, 52, 20, 0 ]]; // Stores past sets of random numbers
-let generationCounter = 13; // Tracks the number of sets generated
+let pastAnswer = [
+    [ 17, 7, 69, 21, 4 ],
+    [ 50, 65, 64, 26, 0 ]]; // Stores past sets of random numbers
+let generationCounter = 2; // Tracks the number of sets generated
 
 
 
@@ -69,25 +58,33 @@ cron.schedule('0 23 * * *', () => {
 
 // Function to generate 4 unique random numbers
 function generateRandomNumbers() {
-    const usedNumbers = new Set(); // Collect all previously used numbers
 
-    // Add all past numbers to the set
+    const usedNumbers = new Set();
+
     pastAnswer.forEach(set => {
         set.slice(0, 4).forEach(num => usedNumbers.add(num));
     });
 
     const numbers = [];
+
     while (numbers.length < 4) {
         const number = Math.floor(Math.random() * 77);
-        // Ensure the number is not already used
         if (!numbers.includes(number) && !usedNumbers.has(number)) {
             numbers.push(number);
         }
     }
 
-    const additionalNumber = Math.floor(Math.random() * 5);
-    numbers.push(additionalNumber);
     return numbers;
+}
+
+function generateUnlimitedModeNumbers() {
+    const numbers = new Set();
+
+    while (numbers.size < 4) {
+        numbers.add(Math.floor(Math.random() * 77));
+    }
+
+    return [...numbers];
 }
 
 // Function to check if a set of numbers exists in pastAnswer
@@ -111,6 +108,25 @@ cron.schedule('0 23 * * *', () => {
     // Update randomNumbers and pastAnswer
     randomNumbers = newNumbers;
     pastAnswer.push(newNumbers);
+    // Song index selection
+    const membersArray = Object.values(memberData);
+    const dailyMember = membersArray?.[randomNumbers[1]];
+
+    let songIndex = 0;
+
+    if (dailyMember?.Song_link) {
+
+        const songList = [...new Set(
+            dailyMember.Song_link
+                .split(',')
+                .map(s => s.trim())
+        )];
+
+        songIndex = Math.floor(Math.random() * songList.length);
+    }
+
+    // ✅ Push song index as 5th element
+    randomNumbers.push(songIndex);
     generationCounter++;
 
     console.log('Random numbers updated:', randomNumbers);
@@ -135,8 +151,31 @@ app.get('/randomMember', (req, res) => {
 
 // Endpoint to get the current unlimited mode random number
 app.get('/unlimitedMember', (req, res) => {
-    unlimitedModeMember = generateRandomNumbers();
-    res.status(200).json(unlimitedModeMember);
+
+    const numbers = generateUnlimitedModeNumbers();
+
+    const membersArray = Object.values(memberData);
+
+    const member = membersArray?.[numbers[1]]; // use first member like daily
+
+    let songIndex = 0;
+
+    if (member?.Song_link) {
+
+        const songList = [...new Set(
+            member.Song_link
+                .split(',')
+                .map(s => s.trim())
+        )];
+
+        songIndex = Math.floor(Math.random() * songList.length);
+    }
+
+    // ✅ Add song index to the same numbers array
+    numbers.push(songIndex);
+
+    // ✅ Return only one structured object
+    res.status(200).json(numbers);
 });
 
 // Endpoint to get the member data
