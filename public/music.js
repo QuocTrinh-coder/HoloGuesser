@@ -35,8 +35,8 @@ let correctGuessUnlimited = getLocalStorage('correctGuessUnlimited') === 'true';
 let wrongGuessCount = 0; // Counter for wrong guesses
 let wrongGuessCountUnlimited = 0; 
 const countdownElement = document.getElementById('countdown');
-const baseUrl = 'https://holomemsguesser-kqvor.ondigitalocean.app/randomMember';
-const unlimitedModeUrl = 'https://holomemsguesser-kqvor.ondigitalocean.app/unlimitedMember' 
+const baseUrl = '/randomMember';
+const unlimitedModeUrl = '/unlimitedMember';
 
 document.addEventListener('DOMContentLoaded', () => {
     // Initial hiding of hints
@@ -59,7 +59,7 @@ fetch(baseUrl)
         randomIndex = random_number[4];
 
         // Fetch members data after getting the random number
-        return fetch('https://holomemsguesser-kqvor.ondigitalocean.app/members');
+        return fetch('/members');
     })
     .then(response => {
         if (!response.ok) {
@@ -525,23 +525,25 @@ function fullListener() {
 }
 
 function generateFibonacciUpTo(maxValue) {
-    let fib = [1, 2]; // Start with the first two Fibonacci numbers
+    // If duration isn't known yet (NaN/Infinity/0), don't loop forever
+    if (!Number.isFinite(maxValue) || maxValue <= 0) return [1];
+
+    let fib = [1, 2];
     while (true) {
         let next = fib[fib.length - 1] + fib[fib.length - 2];
         if (next > maxValue) break;
         fib.push(next);
     }
-    return fib.slice(1); // Return all Fibonacci numbers
+    return fib.slice(1);
 }
 
 // Function to get the Fibonacci number for a given wrong guess count
 function getFibonacciNumber(index) {
-    const fibonacciNumbers = generateFibonacciUpTo(audioElement.duration);
-    if (index < fibonacciNumbers.length) {
-        return fibonacciNumbers[index];
-    } else {
-        return audioElement.duration; // If index is out of bounds, return the full duration
-    }
+    const duration = audioElement.duration;
+    if (!Number.isFinite(duration) || duration <= 0) return 1; // fallback until metadata loads
+
+    const fibonacciNumbers = generateFibonacciUpTo(duration);
+    return index < fibonacciNumbers.length ? fibonacciNumbers[index] : duration;
 }
 
 function createMarkers() {
@@ -1055,31 +1057,31 @@ function selectMode(mode) {
     }
 }
 
+let unlimitedRequestId = 0;
+
 // Unlimited Mode get new member
-function getNewUnlimitedMember() {
+async function getNewUnlimitedMember() {
+    const myId = ++unlimitedRequestId;   // identifies this request
     resetGuessedMembers();
-    // 🔹 Reset attempt back to the full value for current level
     startLevelAttempts(currentLevel);
-    fetch(unlimitedModeUrl)
-        .then(res => {
-            if (!res.ok || res.status === 304) {
-                throw new Error('Network response was not ok or resource not modified');
-            }
-            return res.json();
-        })
-        .then(random_number => {
-            unlimitedRandomNumber = random_number[1];
-            // Use already-fetched "members" array (from Daily fetch)
-            unlimitedRandomMember = members[unlimitedRandomNumber];
-            randomIndexUnlimited = random_number[4];
-            currentAnswer = members[unlimitedRandomNumber];
-            playRandomSongForMemberUnlimited(currentAnswer);
-            setupLimitedAudio();
-            updateHints();
-            updateHintAvailabilityUnlimited();
-            // Save and update UI
-            setLocalStorage('unlimitedRandomMember', JSON.stringify(unlimitedRandomMember));
-            updateGuessListUnlimited();
-        })
-        .catch(error => console.error('Error fetching unlimited member:', error));
+
+    try {
+        const res = await fetch(unlimitedModeUrl + '/v2');
+        if (!res.ok) throw new Error('Bad response');
+        const { member, song } = await res.json();
+        // console.log('unlimitedMember/v2 ->', { member, song });
+
+        if (myId !== unlimitedRequestId) return;   // a newer click superseded this one
+
+        const found = members.find(m => m.name === member);
+        if (!found) throw new Error('Member not in local list: ' + member);
+
+        currentAnswer = found;
+        audioElement.src = `https://hololive-assets.sfo3.digitaloceanspaces.com/hololive-songs/${song}.mp3`;
+        setupLimitedAudio();
+        updateHints();
+        updateHintAvailabilityUnlimited();
+    } catch (err) {
+        console.error('Error fetching unlimited member:', err);
+    }
 }

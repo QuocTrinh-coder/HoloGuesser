@@ -8,12 +8,23 @@ const port = 8080;
 
 app.set('trust proxy', 1); // Add this line to trust the first proxy
 
-let randomNumbers = [ 50, 65, 64, 26, 0 ];
+let randomNumbers = [ 76, 75, 15, 58, 1 ];
 let memberData = {}; // Variable to store the fetched data
 let pastAnswer = [
-    [ 17, 7, 69, 21, 4 ],
-    [ 50, 65, 64, 26, 0 ]]; // Stores past sets of random numbers
-let generationCounter = 2; // Tracks the number of sets generated
+[ 17, 7, 69, 21, 4 ],
+[ 50, 65, 64, 26, 0 ],
+ [ 43, 48, 59, 38, 1 ],
+[ 46, 63, 11, 39, 2 ],
+[ 16, 6, 0, 10, 3 ],
+[ 72, 53, 49, 19, 1 ],
+[ 47, 67, 56, 57, 3 ],
+ [ 36, 52, 28, 29, 2 ],
+[ 27, 18, 9, 74, 1 ],
+[ 71, 1, 33, 22, 3 ],
+[ 68, 41, 25, 37, 4 ],
+[ 70, 55, 4, 35, 2 ],
+[ 76, 75, 15, 58, 1 ]]; // Stores past sets of random numbers
+let generationCounter = 13; // Tracks the number of sets generated
 
 
 
@@ -96,6 +107,16 @@ function isDuplicate(newNumbers) {
     });
 }
 
+function getSongList(member) {
+    return [...new Set(
+        (member?.Song_link || '')
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean)
+    )];
+}
+
+
 // Schedule a task to generate new random numbers at 12:05 AM PST every day
 cron.schedule('0 23 * * *', () => {
     let newNumbers;
@@ -147,6 +168,35 @@ cron.schedule('0 23 * * *', () => {
 // Endpoint to get the current random numbers
 app.get('/randomMember', (req, res) => {
     res.status(200).json(randomNumbers);
+});
+
+// Unlimited mode: server picks the member AND the song, sends names
+app.get('/unlimitedMember/v2', (req, res) => {
+    const names = Object.keys(memberData);
+    if (names.length === 0) {
+        return res.status(503).json({ error: 'Member data not available' });
+    }
+
+    const member = names[Math.floor(Math.random() * names.length)];
+    const songs = getSongList(memberData[member]);
+    if (songs.length === 0) {
+        return res.status(500).json({ error: 'No songs for member' });
+    }
+
+    const song = songs[Math.floor(Math.random() * songs.length)];
+
+    res.set('Cache-Control', 'no-store'); // never reuse a cached answer
+    res.json({ member, song });          // e.g. { "member": "Tokino Sora", "song": "sora3" }
+});
+
+// stream mode unlimited answer
+app.get('/unlimitedMember/name', (req, res) => {
+    const names = Object.keys(memberData);
+    if (names.length === 0) return res.status(503).json({ error: 'Member data not available' });
+
+    const member = names[Math.floor(Math.random() * names.length)];
+    res.set('Cache-Control', 'no-store');
+    res.json({ member });
 });
 
 // Endpoint to get the current unlimited mode random number

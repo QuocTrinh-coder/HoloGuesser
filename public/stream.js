@@ -24,8 +24,9 @@ let correctGuessUnlimited = getLocalStorage('correctGuessUnlimited') === 'true';
 const countdownElement = document.getElementById('countdown');
 let currentBlurLevel = 30; // Initial blur level
 let currentBlurLevelUnlimited = 30; 
-const baseUrl = 'https://holomemsguesser-kqvor.ondigitalocean.app/randomMember';
-const unlimitedModeUrl = 'https://holomemsguesser-kqvor.ondigitalocean.app/unlimitedMember'
+let unlimitedRequestId = 0;
+const baseUrl = '/randomMember';
+const unlimitedModeUrl = '/unlimitedMember';
 
 
 fetch(baseUrl)
@@ -39,7 +40,7 @@ fetch(baseUrl)
         randomNumber = random_number[3];
         
         // Fetch members data after getting the random number
-        return fetch('https://holomemsguesser-kqvor.ondigitalocean.app/members');
+        return fetch('/members');
     })
     .then(response => {
         if (!response.ok) {
@@ -674,6 +675,7 @@ function selectMode(mode) {
         getNewUnlimitedMember();
         startLevelAttempts(currentLevel);
     } else {
+        unlimitedRequestId++;   // invalidate any pending unlimited request
         newMemberBtn.style.display = "none";
         levelButtons.style.display = "none";
         levelTimer.style.display = "none";     // hide level timer
@@ -690,26 +692,33 @@ function selectMode(mode) {
 }
 
 // Unlimited Mode get new member
-function getNewUnlimitedMember() {
+
+async function getNewUnlimitedMember() {
+    const myId = ++unlimitedRequestId;
+    const newMemberBtn = document.getElementById('newMemberBtn');
+    newMemberBtn.disabled = true;
+
     resetGuessedMembers();
-    // 🔹 Reset attempt back to the full value for current level
     startLevelAttempts(currentLevel);
-    fetch(unlimitedModeUrl)
-        .then(res => {
-            if (!res.ok || res.status === 304) {
-                throw new Error('Network response was not ok or resource not modified');
-            }
-            return res.json();
-        })
-        .then(random_number => {
-            unlimitedRandomNumber = random_number[3];
-            // Use already-fetched "members" array (from Daily fetch)
-            unlimitedRandomMember = members[unlimitedRandomNumber];
-            currentAnswer = members[unlimitedRandomNumber];
-            playStreamForMember(currentAnswer);
-            // Save and update UI
-            setLocalStorage('unlimitedRandomMember', JSON.stringify(unlimitedRandomMember));
-            updateGuessListUnlimited();
-        })
-        .catch(error => console.error('Error fetching unlimited member:', error));
+
+    try {
+        const res = await fetch(unlimitedModeUrl + '/name', { cache: 'no-store' });
+        if (!res.ok) throw new Error('Bad response: ' + res.status);
+        const { member } = await res.json();
+        // console.log('unlimitedMember/name ->', member);
+
+        // stale response, or the player switched to daily meanwhile
+        if (myId !== unlimitedRequestId || modeSelect.value !== 'unlimited') return;
+
+        const found = members.find(m => m.name === member);
+        if (!found) throw new Error('Member not found in local list: ' + member);
+
+        currentAnswer = found;
+        playStreamForMember(currentAnswer);
+        console.log('answer:', currentAnswer.name, '| video:', currentAnswer.streamLink);
+    } catch (err) {
+        console.error('Error fetching unlimited member:', err);
+    } finally {
+        if (myId === unlimitedRequestId) newMemberBtn.disabled = false;
+    }
 }
