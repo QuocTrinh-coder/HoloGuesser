@@ -8,23 +8,18 @@ const port = 8080;
 
 app.set('trust proxy', 1); // Add this line to trust the first proxy
 
-let randomNumbers = [ 76, 75, 15, 58, 1 ];
+let randomNumbers = [ 51, 16, 46, 52, 1 ];
 let memberData = {}; // Variable to store the fetched data
 let pastAnswer = [
-[ 17, 7, 69, 21, 4 ],
-[ 50, 65, 64, 26, 0 ],
- [ 43, 48, 59, 38, 1 ],
-[ 46, 63, 11, 39, 2 ],
-[ 16, 6, 0, 10, 3 ],
-[ 72, 53, 49, 19, 1 ],
-[ 47, 67, 56, 57, 3 ],
- [ 36, 52, 28, 29, 2 ],
-[ 27, 18, 9, 74, 1 ],
-[ 71, 1, 33, 22, 3 ],
-[ 68, 41, 25, 37, 4 ],
-[ 70, 55, 4, 35, 2 ],
-[ 76, 75, 15, 58, 1 ]]; // Stores past sets of random numbers
-let generationCounter = 13; // Tracks the number of sets generated
+[ 66, 65, 14, 26, 4 ],
+[ 57, 48, 72, 75, 3 ],
+[ 71, 17, 24, 27, 4 ],
+[ 19, 59, 22, 37, 0 ],
+[ 38, 73, 30, 68, 0 ],
+[ 61, 64, 13, 0, 1 ],
+[ 25, 29, 33, 58, 2 ],
+[ 51, 16, 46, 52, 1 ]]; // Stores past sets of random numbers
+let generationCounter = 8; // Tracks the number of sets generated
 
 
 
@@ -79,7 +74,7 @@ function generateRandomNumbers() {
     const numbers = [];
 
     while (numbers.length < 4) {
-        const number = Math.floor(Math.random() * 77);
+        const number = Math.floor(Math.random() * 81);
         if (!numbers.includes(number) && !usedNumbers.has(number)) {
             numbers.push(number);
         }
@@ -92,7 +87,7 @@ function generateUnlimitedModeNumbers() {
     const numbers = new Set();
 
     while (numbers.size < 4) {
-        numbers.add(Math.floor(Math.random() * 77));
+        numbers.add(Math.floor(Math.random() * 81));
     }
 
     return [...numbers];

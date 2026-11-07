@@ -23,8 +23,8 @@ let correctGuessUnlimited = getLocalStorage('correctGuessUnlimited') === 'true';
 let wrongGuessCount = 0; // Counter for wrong guesses
 let wrongGuessCountUnlimited = 0; 
 const countdownElement = document.getElementById('countdown');
-const baseUrl = 'https://holomemsguesser-kqvor.ondigitalocean.app/randomMember';
-const unlimitedModeUrl = 'https://holomemsguesser-kqvor.ondigitalocean.app/unlimitedMember'  
+const baseUrl = '/randomMember';
+const unlimitedModeUrl = '/unlimitedMember'  
 const fanbaseNameSpan = document.getElementById('fanbase-name'); 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -43,7 +43,7 @@ fetch(baseUrl)
     .then(random_number => {
         randomNumber = random_number[2]; // Extract the random number
         // Fetch members data after random number is obtained
-        return fetch('https://holomemsguesser-kqvor.ondigitalocean.app/members');
+        return fetch('/members');
     })
     .then(response => {
         if (!response.ok) {

@@ -20,9 +20,9 @@ let guessedMembersUnlimited = JSON.parse(getLocalStorage('guessedMembersUnlimite
 let isFirstGuess = false;
 let correctGuess = getLocalStorage('correctGuess') === 'true';
 let correctGuessUnlimited = getLocalStorage('correctGuessUnlimited') === 'true';
-const baseUrl = 'https://holomemsguesser-kqvor.ondigitalocean.app/randomMember';
-const membersUrl = 'https://holomemsguesser-kqvor.ondigitalocean.app/members';
-const unlimitedModeUrl = 'https://holomemsguesser-kqvor.ondigitalocean.app/unlimitedMember'
+const baseUrl = '/randomMember';
+const membersUrl = '/members';
+const unlimitedModeUrl = '/unlimitedMember';
 
 // Fetch random number, then fetch members data
 fetch(baseUrl)
