@@ -8,18 +8,11 @@ const port = 8080;
 
 app.set('trust proxy', 1); // Add this line to trust the first proxy
 
-let randomNumbers = [ 51, 16, 46, 52, 1 ];
+let randomNumbers = [ 30, 44, 72, 64, 3 ];
 let memberData = {}; // Variable to store the fetched data
 let pastAnswer = [
-[ 66, 65, 14, 26, 4 ],
-[ 57, 48, 72, 75, 3 ],
-[ 71, 17, 24, 27, 4 ],
-[ 19, 59, 22, 37, 0 ],
-[ 38, 73, 30, 68, 0 ],
-[ 61, 64, 13, 0, 1 ],
-[ 25, 29, 33, 58, 2 ],
-[ 51, 16, 46, 52, 1 ]]; // Stores past sets of random numbers
-let generationCounter = 8; // Tracks the number of sets generated
+[ 30, 44, 72, 64, 3 ]]; // Stores past sets of random numbers
+let generationCounter = 1; // Tracks the number of sets generated
 
 
 

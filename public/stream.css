@@ -2,7 +2,7 @@
 html, body {
     height: 100%;
     margin: 0;
-    background-image: url('https://wallpapercave.com/wp/wp11073401.jpg');
+    background-image: url('https://hololive-assets.sfo3.digitaloceanspaces.com/Info-Icon/background.png');
     background-size: cover; /* Ensures the background image covers the entire viewport */
     background-repeat: no-repeat; /* Prevents the background image from repeating */
     background-attachment: fixed; /* Keeps the background image fixed in place */
