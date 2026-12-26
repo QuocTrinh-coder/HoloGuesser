@@ -1,13 +1,33 @@
 @import url('https://fonts.googleapis.com/css2?family=Audiowide&display=swap');
+/******************* Background image ***********************************/
 html, body {
     height: 100%;
     margin: 0;
-    background-image: url('https://hololive-assets.sfo3.digitaloceanspaces.com/Info-Icon/background.png');
-    background-size: cover; /* Ensures the background image covers the entire viewport */
-    background-repeat: no-repeat; /* Prevents the background image from repeating */
-    background-attachment: fixed; /* Keeps the background image fixed in place */
-    background-position: center; /* Centers the background image */
 }
+
+body {
+    position: relative;
+    isolation: isolate;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+
+    background-image: url('https://hololive-assets.sfo3.digitaloceanspaces.com/Info-Icon/background.png');
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center;
+
+    /* Effects */
+    filter: blur(2px) brightness(90%);
+
+    /* Prevent blurred edges from showing */
+    transform: scale(1.05);
+}
+/******************************************************/
 
 .container {
     display: flex;
