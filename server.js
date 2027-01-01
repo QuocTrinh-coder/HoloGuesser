@@ -8,14 +8,21 @@ const port = 8080;
 
 app.set('trust proxy', 1); // Add this line to trust the first proxy
 
-let randomNumbers = [ 72, 51, 67, 47, 2 ];
+// State copied from the 12/31 11 PM log, so a redeploy keeps the current puzzle
+let randomNumbers = [ 0, 15, 54, 28, 5 ];
 let memberData = {}; // Variable to store the fetched data
 let pastAnswer = [
 [ 40, 14, 63, 77, 0 ],
 [ 18, 60, 68, 19, 0 ],
 [ 17, 74, 30, 27, 0 ],
-[ 72, 51, 67, 47, 2 ]]; // Stores past sets of random numbers
-let generationCounter = 4; // Tracks the number of sets generated
+[ 72, 51, 67, 47, 2 ],
+[ 49, 50, 45, 59, 4 ],
+[ 35, 38, 78, 62, 0 ],
+[ 79, 75, 44, 33, 0 ],
+[ 34, 11, 52, 69, 1 ],
+[ 8, 13, 37, 73, 3 ],
+[ 0, 15, 54, 28, 5 ]]; // Stores past sets of random numbers
+let generationCounter = 10; // Tracks the number of sets generated
 
 
 
@@ -46,17 +53,6 @@ async function fetchMemberData() {
         console.error('Error fetching member data:', error);
     }
 }
-
-// Fetch data when the server starts
-fetchMemberData();
-
-// Schedule a task to fetch new data every day at 12:05 AM PST
-cron.schedule('0 23 * * *', () => {
-    fetchMemberData();
-}, {
-    scheduled: true,
-    timezone: "America/Los_Angeles"
-});
 
 // Function to generate 4 unique random numbers
 function generateRandomNumbers() {
@@ -108,8 +104,22 @@ function getSongList(member) {
 }
 
 
-// Schedule a task to generate new random numbers at 12:05 AM PST every day
-cron.schedule('0 23 * * *', () => {
+// Today's member and song, chosen together on the server
+let daily = null;
+
+function pickDaily() {
+    const member = Object.keys(memberData)[randomNumbers[1]];
+    const songs = getSongList(memberData[member]);
+    if (songs.length) daily = { member, song: songs[randomNumbers[4] % songs.length] };
+}
+
+// Fetch data when the server starts
+fetchMemberData().then(pickDaily);
+
+// Every day at 11 PM Pacific: refresh member data, THEN pick the new member
+cron.schedule('0 23 * * *', async () => {
+    await fetchMemberData();
+
     let newNumbers;
 
     // Ensure the new set of numbers is not in pastAnswer
@@ -145,15 +155,22 @@ cron.schedule('0 23 * * *', () => {
     console.log('Past answers:', pastAnswer);
     console.log('Generation counter:', generationCounter);
 
-    // Reset pastAnswer and generationCounter if it reaches 11
-    if (generationCounter === 18) {
+    // Reset pastAnswer and generationCounter if it reaches 19
+    if (generationCounter === 19) {
         pastAnswer = [];
         generationCounter = 0;
     }
 
+    pickDaily();
 }, {
     scheduled: true,
     timezone: "America/Los_Angeles"
+});
+
+app.get('/daily', (req, res) => {
+    if (!daily) return res.status(503).json({ error: 'Daily member not ready' });
+    res.set('Cache-Control', 'no-store');
+    res.json(daily);
 });
 
 // Endpoint to get the current random numbers

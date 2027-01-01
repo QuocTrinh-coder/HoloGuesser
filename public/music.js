@@ -25,8 +25,7 @@ function clearPageLocalStorage() {
 let members = [];
 let selectedMember = null;
 let randomMember = null;
-let randomNumber = null;
-let randomIndex = null;
+let daily = null; // { member, song } from the server
 let guessedMembers = JSON.parse(getLocalStorage('guessedMembers')) || [];
 let guessedMembersUnlimited = JSON.parse(getLocalStorage('guessedMembersUnlimited')) || [];
 let isFirstGuess = false;
@@ -35,7 +34,7 @@ let correctGuessUnlimited = getLocalStorage('correctGuessUnlimited') === 'true';
 let wrongGuessCount = 0; // Counter for wrong guesses
 let wrongGuessCountUnlimited = 0; 
 const countdownElement = document.getElementById('countdown');
-const baseUrl = '/randomMember';
+const baseUrl = '/daily';
 const unlimitedModeUrl = '/unlimitedMember';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -54,11 +53,10 @@ fetch(baseUrl)
         }
         return res.json();
     })
-    .then(random_number => {
-        randomNumber = random_number[1];
-        randomIndex = random_number[4];
+    .then(data => {
+        daily = data;
 
-        // Fetch members data after getting the random number
+        // Fetch members data after getting today's pick
         return fetch('/members');
     })
     .then(response => {
@@ -76,7 +74,7 @@ fetch(baseUrl)
             branch: data[name].Branch,
             songLink: data[name].Song_link // Add Song_link to the member data
         }));
-        randomMember = members[randomNumber]; // Access the random number from the data
+        randomMember = members.find(member => member.name === daily.member);
         currentAnswer = randomMember;
         resetDailyMember();
         startCountdown();
@@ -123,7 +121,9 @@ function resetDailyMember() {
     }
 
     const savedResetTime = getLocalStorage('resetTime');
-    if (!savedResetTime || new Date(savedResetTime) < nowInPST) {
+    const dailyId = `${daily.member}|${daily.song}`;
+    // Also reset if the saved puzzle is not the one the server is serving
+    if (!savedResetTime || new Date(savedResetTime) < nowInPST || getLocalStorage('dailyId') !== dailyId) {
         currentAnswer = randomMember;
         wrongGuessCount = 0; // Reset wrong guess count
         guessedMembers = []; // Clear local guessedMembers array
@@ -137,9 +137,7 @@ function resetDailyMember() {
         document.getElementById('submit-button').style.opacity = '1.0'; // Reset button opacity
         
 
-        // Select and save a random song for the selected member
-        const { songName, songURL } = getRandomSong(currentAnswer);
-        localStorage.setItem('selectedSong', songName);
+        setLocalStorage('dailyId', dailyId);
 
         // Clear hint visibility states on daily reset
         ['1', '2', '3'].forEach(hintNumber => {
@@ -151,7 +149,6 @@ function resetDailyMember() {
         if (guessTableBody) {
             guessTableBody.innerHTML = '';
         }
-        startCountdown(); // Restart countdown
     } else {
         randomMember = JSON.parse(getLocalStorage('randomMember'));
         currentAnswer = randomMember;
@@ -223,14 +220,29 @@ function startCountdown() {
         
         if (timeRemaining <= 0) {
             clearInterval(countdownInterval);
-            resetDailyMember();
-            startCountdown();
-            setLocalStorage('wrongGuessCount', 0); // Reset correct guess state
-            setTimeout(() => resetForTesting(), 3000); // wait 3s before reload
+            waitForNewDaily();
         } else {
             updateCountdownDisplay(timeRemaining);
         }
     }, 1000);
+}
+
+// Reload only once the server is actually serving a new puzzle
+function waitForNewDaily() {
+    const retry = () => setTimeout(waitForNewDaily, 5000);
+
+    fetch(baseUrl, { cache: 'no-store' })
+        .then(res => res.ok ? res.json() : Promise.reject(new Error('Daily not ready')))
+        .then(next => {
+            const changed = next.member !== daily.member || next.song !== daily.song;
+            // Don't interrupt an Unlimited round; reload after they switch back
+            if (changed && modeSelect.value !== 'unlimited') {
+                location.reload();
+            } else {
+                retry();
+            }
+        })
+        .catch(retry);
 }
 
 function updateCountdownDisplay(timeRemaining) {
@@ -411,37 +423,8 @@ document.addEventListener('click', (event) => {
 
 
 
-function getRandomSong(memberData) {
-    // Split the Song_link into a list of song names
-    const songList = memberData.songLink.split(',').map(song => song.trim());
-
-    // Select a random song from the list
-    const selectedSong = songList[randomIndex];
-
-    // Return the selected song name and the complete URL for the song
-    return {
-        songName: selectedSong,
-        songURL: `hololive-songs/${selectedSong}.mp3`
-    };
-}
-
-function playRandomSongForMember(memberData) {
-    let selectedSong;
-
-    // Check if a song has been selected for the day
-    if (localStorage.getItem('selectedSong')) {
-        selectedSong = localStorage.getItem('selectedSong');
-    } else {
-        // Select and save a random song for the member
-        const { songName, songURL } = getRandomSong(memberData);
-        selectedSong = songName;
-        localStorage.setItem('selectedSong', selectedSong);
-    }
-
-    const songURL = `https://hololive-assets.sfo3.digitaloceanspaces.com/hololive-songs/${selectedSong}.mp3`;
-
-    // Set the source of the audio element
-    audioElement.src = songURL;
+function playRandomSongForMember() {
+    audioElement.src = `https://hololive-assets.sfo3.digitaloceanspaces.com/hololive-songs/${daily.song}.mp3`;
 }
 
 function getRandomSongUnlimited(memberData) {
